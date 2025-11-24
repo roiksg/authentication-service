@@ -1,0 +1,120 @@
+databaseChangeLog:
+  - changeSet:
+      id: table_users
+      author: Sergei Roik
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - tableExists:
+                tableName: users
+      changes:
+        - createTable:
+            tableName: users
+            remarks: "Профиль клиента"
+            columns:
+              - column:
+                  name: id
+                  remarks: "Идентификатор пользовательского профиля"
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+              - column:
+                  name: name
+                  remarks: "Имя"
+                  type: varchar(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: surname
+                  remarks: "Фамилия"
+                  type: varchar(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: birth_date
+                  remarks: "Дата рождения"
+                  type: date
+                  constraints:
+                    nullable: false
+              - column:
+                  name: email
+                  remarks: "Электронная почта"
+                  type: varchar(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: password
+                  remarks: "Пароль пользователя"
+                  type: varchar(100)
+                  constraints:
+                    nullable: false
+      rollback:
+        - dropTable:
+            tableName: users
+  - changeSet:
+      id: add-role-and-refresh-token-to-users
+      author: Sergei Roik
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: role
+                  type: varchar(20)
+                  defaultValue: "USER"
+                  constraints:
+                    nullable: false
+              - column:
+                  name: enabled
+                  type: boolean
+                  defaultValueBoolean: true
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: create-refresh-tokens-table
+      author: Sergei Roik
+      changes:
+        - createTable:
+            tableName: refresh_tokens
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+              - column:
+                  name: user_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: token
+                  type: varchar(512)
+                  constraints:
+                    nullable: false
+                    unique: true
+              - column:
+                  name: expiry_date
+                  type: timestamp
+                  constraints:
+                    nullable: false
+              - column:
+                  name: revoked
+                  type: boolean
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            baseTableName: refresh_tokens
+            baseColumnNames: user_id
+            referencedTableName: users
+            referencedColumnNames: id
+            constraintName: fk_refresh_token_user
+        - createIndex:
+            tableName: refresh_tokens
+            columns:
+              - column:
+                  name: token
+            indexName: idx_refresh_token
